@@ -31,6 +31,9 @@ const strapiCollections = await generateCollections(
     {
       name: 'categories',
     },
+    {
+      name: 'homepage',
+    },
   ]
 );
 

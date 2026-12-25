@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import { Code } from 'astro:components';
 import codeTheme from '@shikijs/themes/catppuccin-mocha';
 import Button from '../Button.astro';
@@ -6,7 +7,19 @@ import WindowDots from '../WindowDots.astro';
 import Container from '../Container.astro';
 import Glow from '../Glow.astro';
 
-const heroCode = `import { vega } from '@vega/sdk';
+const homepageEntries = await getCollection('homepage');
+const home: any = homepageEntries[0]?.data ?? {};
+
+const heroBadge = home.heroBadge ?? 'heroBage Missing';
+const heroTitle = home.heroTitle ?? 'heroTitle Missing';
+const heroTitleThree = home.heroTitle2 ?? 'Three Missing';
+const heroSubtitle = home.heroSubtitle ?? 'heroSubtitle Missing';
+const primaryButtonText = home.primaryButtonText ?? 'buttonText Missing';
+const primaryButtonUrl = home.primaryButtonUrl ?? '#';
+const secondaryButtonText = home.secondaryButtonText ?? 'secondaryButtonText Missing';
+const secondaryButtonUrl = home.secondaryButtonUrl ?? '/blog/';
+
+const heroCode = home.heroCode ?? `import { vega } from '@vega/sdk';
 
 export const api = vega.app({ region: 'global' });
 
@@ -17,6 +30,7 @@ api.get('/users/:id', async ({ params, cache }) => {
   return Response.json(user);
 });`;
 ---
+
 
 <section class="relative overflow-hidden">
   <Glow class="left-1/2 top-[-180px] h-[480px] w-[820px] -translate-x-1/2" />
@@ -35,22 +49,21 @@ api.get('/users/:id', async ({ params, cache }) => {
         class="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <span class="inline-block h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_8px_rgb(34_211_238/0.8)]"></span>
-        Vega 2.0 — edge caching is now GA
+         {heroBadge}
         <span aria-hidden="true" class="text-fg-3">→</span>
       </a>
 
       <h1 class="mt-6 text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-        Ship your API in minutes, <span class="text-gradient">not sprints</span>
+        {heroTitle} <span class="text-gradient"> {heroTitleThree}</span>
       </h1>
 
       <p class="mx-auto mt-6 max-w-xl text-pretty text-lg leading-relaxed text-fg-2">
-        Vega gives your team a production-grade API platform — global deploys, built-in caching,
-        and observability that explains itself. No YAML. No ops rotation.
+        {heroSubtitle}
       </p>
 
       <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <Button href="/blog/vega-2-0-edge-caching-ga/" size="lg">See what's new in 2.0</Button>
-        <Button href="/blog/" variant="secondary" size="lg">Read the blog</Button>
+        <Button href={primaryButtonUrl} size="lg"> {primaryButtonText}</Button>
+        <Button href={secondaryButtonUrl} variant="secondary" size="lg">{secondaryButtonText}</Button>
       </div>
 
       <p class="mt-5 font-mono text-[13px] text-fg-2">

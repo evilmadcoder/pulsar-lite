@@ -3,7 +3,11 @@ import Button from './Button.astro';
 import Container from './Container.astro';
 import Logo from './Logo.astro';
 
-const links = [{ label: 'Blog', href: '/blog/' }];
+const links = [
+  { label: 'Blog', href: '/blog/' },
+  { label: 'Static Home', href: '/static-home/' },
+];
+
 const current = Astro.url.pathname;
 ---
 
