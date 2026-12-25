@@ -1,17 +1,40 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { generateCollections } from '@sensinum/astro-strapi-loader';
 
+// 1. Keep Pulsar Lite's existing local Markdown blog so existing pages don't break yet
 const blog = defineCollection({
-  loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
     pubDate: z.coerce.date(),
-    author: z.string().default('Vega Team'),
-    authorRole: z.string().optional(),
-    tags: z.array(z.string()).default([]),
-    draft: z.boolean().default(false),
+    updatedDate: z.coerce.date().optional(),
+    heroImage: z.string().optional(),
   }),
 });
 
-export const collections = { blog };
+// 2. Load your Strapi collections (plural API IDs: articles, authors, categories)
+const strapiCollections = await generateCollections(
+  {
+    url: import.meta.env.STRAPI_URL,
+    token: import.meta.env.STRAPI_TOKEN,
+  },
+  [
+    {
+      name: 'articles',
+      idGenerator: (row) => String(row.slug),
+    },
+    {
+      name: 'authors',
+    },
+    {
+      name: 'categories',
+    },
+  ]
+);
+
+export const collections = {
+  blog,
+  ...strapiCollections,
+};
