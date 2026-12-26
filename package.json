@@ -23,5 +23,8 @@
   },
   "devDependencies": {
     "@shikijs/themes": "^4.2.0"
+  },
+    "overrides": {
+    "vite": "^7"
   }
 }

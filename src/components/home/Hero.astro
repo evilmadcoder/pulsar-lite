@@ -11,13 +11,15 @@ const homepageEntries = await getCollection('homepage');
 const home: any = homepageEntries[0]?.data ?? {};
 
 const heroBadge = home.heroBadge ?? 'heroBage Missing';
-const heroTitle = home.heroTitle ?? 'heroTitle Missing';
-const heroTitleThree = home.heroTitle2 ?? 'Three Missing';
+const heroTitle1 = home.heroTitle1 ?? 'heroTitle1 Missing';
+const heroTitle2 = home.heroTitle2 ?? 'heroTitle2 Missing';
+const heroTitle3 = home.heroTitle3 ?? 'heroTitle3 Missing';
 const heroSubtitle = home.heroSubtitle ?? 'heroSubtitle Missing';
 const primaryButtonText = home.primaryButtonText ?? 'buttonText Missing';
 const primaryButtonUrl = home.primaryButtonUrl ?? '#';
 const secondaryButtonText = home.secondaryButtonText ?? 'secondaryButtonText Missing';
 const secondaryButtonUrl = home.secondaryButtonUrl ?? '/blog/';
+const heroFinalText = home.heroFinalText ?? 'heroFinalText Missing';
 
 const heroCode = home.heroCode ?? `import { vega } from '@vega/sdk';
 
@@ -54,8 +56,12 @@ api.get('/users/:id', async ({ params, cache }) => {
       </a>
 
       <h1 class="mt-6 text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-        {heroTitle} <span class="text-gradient"> {heroTitleThree}</span>
+        {heroTitle1} <span class="text-gradient"> {heroTitle2}</span>
       </h1>
+
+      <h2 class="mt-6 text-balance text-5xl font-normal leading-[1.00] tracking-tight sm:text-2xl">
+        {heroTitle3} 
+      </h2>
 
       <p class="mx-auto mt-6 max-w-xl text-pretty text-lg leading-relaxed text-fg-2">
         {heroSubtitle}
@@ -67,7 +73,7 @@ api.get('/users/:id', async ({ params, cache }) => {
       </div>
 
       <p class="mt-5 font-mono text-[13px] text-fg-2">
-        <span class="select-none text-fg-3">$</span> npm install @vega/sdk
+         {heroFinalText}
       </p>
     </div>
 
