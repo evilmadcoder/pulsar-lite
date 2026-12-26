@@ -31,7 +31,7 @@ const heroFinalText = home.heroFinalText ?? 'heroFinalText Missing';
 const heroCodeTitle = showcase?.codeTitle ?? 'heroCodeTitle Missing';
 const heroCode = showcase?.codeSnippet ?? 'heroCode Missing';
 const terminalTitle = showcase?.checkListTitle ?? 'terminalTitle Missing';
-const terminalLines = (showcase?.checkListItems ?? 'terminal lines missing')
+const terminalLines: string[] = (showcase?.checkListItems ?? 'terminal lines missing')
   .split(/\r?\n/)
   .filter(Boolean);
 
@@ -123,12 +123,21 @@ const terminalLines = (showcase?.checkListItems ?? 'terminal lines missing')
                   </p>
                 );
               }
+
+              if (line.startsWith('*')) {
+                return (
+                  <p>
+                    <span class="text-accent inline-block h-1.5 w-1.5 animate-pulse motion-reduce:animate-none">*</span>{' '}
+                    <span class="text-fg-2">{line.slice(1).trim()}</span>
+                  </p>
+                );
+              }
+
               return <p class="text-fg-3">{line}</p>;
-            })}
-            <p class="flex items-center gap-2 pt-2 text-fg-3">
-              <span class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none"></span>
-              watching for changes
-            </p>
+            }
+          )
+          }
+            
           </div>
         </div>
       </div>

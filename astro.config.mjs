@@ -8,6 +8,10 @@ import sitemap from '@astrojs/sitemap';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://pulsar-lite.cometthemes.com',
+    server: {
+    host: true,
+  },
+  // ...keep your existing site / integrations / vite lines below
 
   vite: {
     plugins: [tailwindcss()],

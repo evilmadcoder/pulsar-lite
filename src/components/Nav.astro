@@ -1,12 +1,20 @@
 ---
+import { getCollection } from 'astro:content';
 import Button from './Button.astro';
 import Container from './Container.astro';
 import Logo from './Logo.astro';
 
-const links = [
-  { label: 'Blog', href: '/blog/' },
-  { label: 'Static Home', href: '/static-home/' },
+const globalEntries = await getCollection('global');
+const header = (globalEntries[0]?.data as any)?.header ?? {};
+
+const links = header.links ?? [
+  { menuLabel: 'Blog', menuHREF: '/blog/' },
+  { menuLabel: 'Static Home', menuHREF: '/static-home/' },
 ];
+
+const githubUrl = header.githubUrl ?? 'https://github.com';
+const ctaText = header.ctaText ?? 'Get started';
+const ctaUrl = header.ctaUrl ?? '/blog/';
 
 const current = Astro.url.pathname;
 ---
@@ -18,17 +26,17 @@ const current = Astro.url.pathname;
         <Logo />
         <ul class="hidden items-center gap-7 md:flex">
           {
-            links.map(({ label, href }) => (
+            links.map(({ menuLabel, menuHREF }: any) => (
               <li>
                 <a
-                  href={href}
-                  aria-current={current.startsWith(href) ? 'page' : undefined}
+                  href={menuHREF}
+                  aria-current={current.startsWith(menuHREF) ? 'page' : undefined}
                   class:list={[
                     'text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand',
-                    current.startsWith(href) ? 'text-fg' : 'text-fg-2 hover:text-fg',
+                    current.startsWith(menuHREF) ? 'text-fg' : 'text-fg-2 hover:text-fg',
                   ]}
                 >
-                  {label}
+                  {menuLabel}
                 </a>
               </li>
             ))
@@ -38,7 +46,7 @@ const current = Astro.url.pathname;
 
       <div class="flex items-center gap-3">
         <a
-          href="https://github.com/cbetz/pulsar-lite"
+          href={githubUrl}
           class="hidden text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:block"
           aria-label="GitHub"
         >
@@ -48,8 +56,8 @@ const current = Astro.url.pathname;
             ></path>
           </svg>
         </a>
-        <Button href="/blog/vega-2-0-edge-caching-ga/" variant="primary" size="sm">
-          Get started
+        <Button href={ctaUrl} variant="primary" size="sm">
+          {ctaText}
         </Button>
         <button
           type="button"
@@ -98,17 +106,17 @@ const current = Astro.url.pathname;
     <Container class="py-3">
       <ul>
         {
-          links.map(({ label, href }) => (
+          links.map(({ menuLabel, menuHREF }: any) => (
             <li>
               <a
-                href={href}
-                aria-current={current.startsWith(href) ? 'page' : undefined}
+                href={menuHREF}
+                aria-current={current.startsWith(menuHREF) ? 'page' : undefined}
                 class:list={[
                   'flex min-h-11 items-center rounded-lg px-2 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
-                  current.startsWith(href) ? 'text-fg' : 'text-fg-2 hover:text-fg',
+                  current.startsWith(menuHREF) ? 'text-fg' : 'text-fg-2 hover:text-fg',
                 ]}
               >
-                {label}
+                {menuLabel}
               </a>
             </li>
           ))
@@ -116,7 +124,7 @@ const current = Astro.url.pathname;
       </ul>
       <div class="mt-2 border-t border-line pt-2">
         <a
-          href="https://github.com/cbetz/pulsar-lite"
+          href={githubUrl}
           class="flex min-h-11 items-center rounded-lg px-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
         >
           GitHub

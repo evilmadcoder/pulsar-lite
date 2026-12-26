@@ -43,6 +43,21 @@ const strapiCollections = await generateCollections(
             },
           },
         },
+        
+      },
+    },
+    {
+      name: 'global',
+      query: {
+        populate: {
+          header: {
+            populate: {
+              links: {
+                populate: '*',
+              },
+            },
+          },
+        },
       },
     },
   ]
