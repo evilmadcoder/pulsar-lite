@@ -7,11 +7,27 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://pulsar-lite.cometthemes.com',
-    server: {
+  site: 'https://evilmadcoder.com',
+  server: {
     host: true,
   },
-  // ...keep your existing site / integrations / vite lines below
+
+  image: {
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '1338',
+        pathname: '/uploads/**',
+      },
+      // Uncomment and update when building against your public Strapi Cloudflare Tunnel:
+      // {
+      //   protocol: 'https',
+      //   hostname: 'https://evilmadcoder.com',
+      //   pathname: '/uploads/**',
+      // },
+    ],
+  },
 
   vite: {
     plugins: [tailwindcss()],

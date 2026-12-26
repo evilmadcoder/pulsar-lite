@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Button from './Button.astro';
 import Container from './Container.astro';
 import Logo from './Logo.astro';
+import SocialIcons from './SocialIcons.astro';
 
 const globalEntries = await getCollection('global');
 const header = (globalEntries[0]?.data as any)?.header ?? {};
@@ -12,11 +13,13 @@ const links = header.links ?? [
   { menuLabel: 'Static Home', menuHREF: '/static-home/' },
 ];
 
+const socials = header.socials ?? [];
 const githubUrl = header.githubUrl ?? 'https://github.com';
 const ctaText = header.ctaText ?? 'Get started';
 const ctaUrl = header.ctaUrl ?? '/blog/';
 
 const current = Astro.url.pathname;
+
 ---
 
 <header class="sticky top-0 z-50 border-b border-line bg-ink/70 backdrop-blur-xl" data-nav>
@@ -45,6 +48,7 @@ const current = Astro.url.pathname;
       </div>
 
       <div class="flex items-center gap-3">
+        <SocialIcons socials={socials} />
         <a
           href={githubUrl}
           class="hidden text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand sm:block"
@@ -123,6 +127,7 @@ const current = Astro.url.pathname;
         }
       </ul>
       <div class="mt-2 border-t border-line pt-2">
+        <SocialIcons socials={socials} />
         <a
           href={githubUrl}
           class="flex min-h-11 items-center rounded-lg px-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"

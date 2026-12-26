@@ -55,6 +55,12 @@ const strapiCollections = await generateCollections(
               links: {
                 populate: '*',
               },
+               emc_logo: {
+                populate: '*',
+              },
+               socials: {
+                populate: '*',
+              },
             },
           },
         },
@@ -62,7 +68,7 @@ const strapiCollections = await generateCollections(
     },
   ]
 );
-
+ 
 export const collections = {
   blog,
   ...strapiCollections,
