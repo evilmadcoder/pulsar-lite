@@ -10,6 +10,11 @@ import Glow from '../Glow.astro';
 const homepageEntries = await getCollection('homepage');
 const home: any = homepageEntries[0]?.data ?? {};
 
+// Find your Code Showcase component inside the sections Dynamic Zone
+const showcase = (home.section ?? []).find(
+  (s: any) => s.__component?.endsWith('code-showcase')
+);
+
 const heroBadge = home.heroBadge ?? 'heroBage Missing';
 const heroTitle1 = home.heroTitle1 ?? 'heroTitle1 Missing';
 const heroTitle2 = home.heroTitle2 ?? 'heroTitle2 Missing';
@@ -21,18 +26,16 @@ const secondaryButtonText = home.secondaryButtonText ?? 'secondaryButtonText Mis
 const secondaryButtonUrl = home.secondaryButtonUrl ?? '/blog/';
 const heroFinalText = home.heroFinalText ?? 'heroFinalText Missing';
 
-const heroCode = home.heroCode ?? `import { vega } from '@vega/sdk';
+//const heroCode = home.heroCode ?? `import { vega } from '@vega/sdk';
+// Pull the 4 fields from your Strapi Code Showcase component
+const heroCodeTitle = showcase?.codeTitle ?? 'heroCodeTitle Missing';
+const heroCode = showcase?.codeSnippet ?? 'heroCode Missing';
+const terminalTitle = showcase?.checkListTitle ?? 'terminalTitle Missing';
+const terminalLines = (showcase?.checkListItems ?? 'terminal lines missing')
+  .split(/\r?\n/)
+  .filter(Boolean);
 
-export const api = vega.app({ region: 'global' });
-
-api.get('/users/:id', async ({ params, cache }) => {
-  const user = await cache.swr(\`user:\${params.id}\`, () =>
-    db.users.find(params.id),
-  );
-  return Response.json(user);
-});`;
 ---
-
 
 <section class="relative overflow-hidden">
   <Glow class="left-1/2 top-[-180px] h-[480px] w-[820px] -translate-x-1/2" />
@@ -77,14 +80,14 @@ api.get('/users/:id', async ({ params, cache }) => {
       </p>
     </div>
 
-    <!-- Code panel -->
+       <!-- Code panel -->
     <div class="relative mx-auto mt-16 max-w-4xl">
       <div class="glass relative grid overflow-hidden rounded-xl shadow-2xl shadow-black/50 md:grid-cols-[1.5fr_1fr]">
         <!-- Editor pane -->
         <div class="min-w-0 border-b border-line md:border-b-0 md:border-r">
           <div class="flex items-center gap-2 border-b border-line px-4 py-3">
             <WindowDots />
-            <span class="ml-3 font-mono text-xs text-fg-3">api/index.ts</span>
+            <span class="ml-3 font-mono text-xs text-fg-3">{heroCodeTitle}</span>
           </div>
           <div class="overflow-x-auto p-4 text-left">
             <Code code={heroCode} lang="ts" theme={codeTheme} />
@@ -94,17 +97,34 @@ api.get('/users/:id', async ({ params, cache }) => {
         <!-- Terminal pane -->
         <div class="min-w-0 bg-ink-2/60">
           <div class="flex items-center border-b border-line px-4 py-3">
-            <span class="font-mono text-xs text-fg-3">terminal</span>
+            <span class="font-mono text-xs text-fg-3">{terminalTitle}</span>
           </div>
           <div class="space-y-2 p-4 text-left font-mono text-[13px] leading-relaxed">
-            <p class="text-fg-2"><span class="select-none text-fg-3">$</span> vega deploy --watch</p>
-            <p class="text-fg-3">Compiling api/index.ts…</p>
-            <p><span class="text-accent">✓</span> <span class="text-fg-2">Built in 1.2s</span></p>
-            <p><span class="text-accent">✓</span> <span class="text-fg-2">Deployed to 28 regions</span></p>
-            <p class="pt-1 text-fg-2">
-              <span class="text-brand-bright">→</span> https://api.vega.dev
-              <span class="text-fg-3">(42ms p99)</span>
-            </p>
+            {terminalLines.map((line) => {
+              if (line.startsWith('$')) {
+                return (
+                  <p class="text-fg-2">
+                    <span class="select-none text-fg-3">$</span> {line.slice(1).trim()}
+                  </p>
+                );
+              }
+              if (line.startsWith('✓')) {
+                return (
+                  <p>
+                    <span class="text-accent">✓</span>{' '}
+                    <span class="text-fg-2">{line.slice(1).trim()}</span>
+                  </p>
+                );
+              }
+              if (line.startsWith('→')) {
+                return (
+                  <p class="pt-1 text-fg-2">
+                    <span class="text-brand-bright">→</span> {line.slice(1).trim()}
+                  </p>
+                );
+              }
+              return <p class="text-fg-3">{line}</p>;
+            })}
             <p class="flex items-center gap-2 pt-2 text-fg-3">
               <span class="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none"></span>
               watching for changes

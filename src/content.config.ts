@@ -33,6 +33,17 @@ const strapiCollections = await generateCollections(
     },
     {
       name: 'homepage',
+      query: {
+        populate: {
+          section: {
+            on: {
+              'code.code-showcase': {
+                populate: '*',
+              },
+            },
+          },
+        },
+      },
     },
   ]
 );
