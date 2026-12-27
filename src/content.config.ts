@@ -55,12 +55,22 @@ const strapiCollections = await generateCollections(
           header: {
             populate: {
               links: {
+                filters: {
+                  isActive: {
+                    $eq: true,
+                  },
+                },
                 populate: '*',
               },
               emc_logo: {
                 populate: '*',
               },
               socials: {
+                filters: {
+                  isActive: {
+                    $eq: true,
+                  },
+                },
                 populate: '*',
               },
             },
@@ -68,8 +78,18 @@ const strapiCollections = await generateCollections(
           footer: {
             populate: {
               columns: {
+                filters: {
+                  isActive: {
+                    $eq: true,
+                  },
+                },
                 populate: {
                   footerLinks: {
+                    filters: {
+                      isActive: {
+                        $eq: true,
+                      },
+                    },
                     populate: '*',
                   },
                 },
