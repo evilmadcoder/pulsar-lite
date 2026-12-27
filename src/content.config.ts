@@ -61,6 +61,7 @@ const strapiCollections = await generateCollections(
                socials: {
                 populate: '*',
               },
+              
             },
           },
         },

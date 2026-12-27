@@ -15,14 +15,14 @@ const links = header.links ?? [
 
 const socials = header.socials ?? [];
 const githubUrl = header.githubUrl ?? 'https://github.com';
-const ctaText = header.ctaText ?? 'Get started';
-const ctaUrl = header.ctaUrl ?? '/blog/';
+const ctaLabel = (header.ctaLabel ?? header.ctalabel ?? '').trim();
+const ctaURL = (header.ctaURL ?? header.ctaUrl ?? '').trim();
 
 const current = Astro.url.pathname;
 
 console.log('--- NAV DEBUG ---');
 //console.log('Full header object:', JSON.stringify(header, null, 2));
-//console.log('Socials array:', JSON.stringify(socials, null, 2));
+console.log('Socials array:', JSON.stringify(socials, null, 2));
 
 ---
 
@@ -53,9 +53,12 @@ console.log('--- NAV DEBUG ---');
 
       <div class="flex items-center gap-3">
         <SocialIcons socials={socials} />
-        <Button href={ctaUrl} variant="primary" size="sm">
-          {ctaText}
-        </Button>
+        {ctaLabel && (
+          <Button href={ctaURL || '/'} size="sm">
+            {ctaLabel}
+          </Button>
+        )}
+        
         <button
           type="button"
           data-menu-button
@@ -121,12 +124,11 @@ console.log('--- NAV DEBUG ---');
       </ul>
       <div class="mt-2 border-t border-line pt-2">
         <SocialIcons socials={socials} />
-        <a
-          href={githubUrl}
-          class="flex min-h-11 items-center rounded-lg px-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
-        >
-          GitHub
-        </a>
+        {ctaLabel && (
+          <Button href={ctaURL || '/'} size="sm">
+            {ctaLabel}
+          </Button>
+        )}
       </div>
     </Container>
   </div>
