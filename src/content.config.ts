@@ -35,6 +35,9 @@ const strapiCollections = await generateCollections(
       name: 'homepage',
       query: {
         populate: {
+          homePageMeta: {
+            populate: '*',
+          },
           section: {
             on: {
               'code.code-showcase': {
@@ -43,7 +46,6 @@ const strapiCollections = await generateCollections(
             },
           },
         },
-        
       },
     },
     {
@@ -55,15 +57,15 @@ const strapiCollections = await generateCollections(
               links: {
                 populate: '*',
               },
-               emc_logo: {
+              emc_logo: {
                 populate: '*',
               },
-               socials: {
+              socials: {
                 populate: '*',
               },
             },
           },
-           footer: {
+          footer: {
             populate: {
               columns: {
                 populate: {
@@ -79,9 +81,8 @@ const strapiCollections = await generateCollections(
     },
   ]
 );
- 
+
 export const collections = {
   blog,
   ...strapiCollections,
 };
- 

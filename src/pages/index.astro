@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CTA from '../components/home/CTA.astro';
 import CodeShowcase from '../components/home/CodeShowcase.astro';
@@ -7,9 +8,15 @@ import Hero from '../components/home/Hero.astro';
 import LogoCloud from '../components/home/LogoCloud.astro';
 import Observability from '../components/home/Observability.astro';
 import Testimonials from '../components/home/Testimonials.astro';
+
+const homepageEntries = await getCollection('homepage');
+const home = homepageEntries[0]?.data ?? {};
 ---
 
-<BaseLayout title="Evil Mad Coder : Information Architecture : Application Development">
+<BaseLayout
+  title="Evil Mad Coder : Information Architecture : Application Development"
+  pageMetaData={home.homePageMeta}
+>
   <Hero />
   <LogoCloud />
   <Features />
