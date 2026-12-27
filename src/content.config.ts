@@ -61,7 +61,17 @@ const strapiCollections = await generateCollections(
                socials: {
                 populate: '*',
               },
-              
+            },
+          },
+           footer: {
+            populate: {
+              columns: {
+                populate: {
+                  footerLinks: {
+                    populate: '*',
+                  },
+                },
+              },
             },
           },
         },

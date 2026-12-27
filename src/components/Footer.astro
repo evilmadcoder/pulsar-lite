@@ -1,26 +1,31 @@
 ---
+import { getCollection } from 'astro:content';
 import Container from './Container.astro';
 import Logo from './Logo.astro';
+import SocialIcons from './SocialIcons.astro';
 
-const columns = [
-  {
-    title: 'Product',
-    links: [
-      { label: 'Features', href: '/#features' },
-      { label: 'Blog', href: '/blog/' },
-    ],
-  },
-  {
-    title: 'Resources',
-    links: [
-      { label: 'GitHub', href: 'https://github.com/cbetz/pulsar-lite' },
-      {
-        label: 'Pulsar (paid)',
-        href: 'https://buy.cometthemes.com',
-      },
-    ],
-  },
-];
+const globalEntries = await getCollection('global');
+const globalData = (globalEntries[0]?.data as any) ?? {};
+const header = globalData.header ?? {};
+
+// Safely unwrap footer whether Strapi returns it as an array (repeatable) or object (single)
+const rawFooter = globalData.footer;
+const footer = Array.isArray(rawFooter) ? (rawFooter[0] ?? {}) : (rawFooter ?? {});
+
+const description =
+  footer.footerDescription?.trim() ||
+  'Building open-source tools, firmware, and web apps.';
+
+const columns = Array.isArray(footer.columns) ? footer.columns : [];
+
+const copyrightText =
+  footer.copyrightText?.trim() || 'Evil Mad Coder. All rights reserved.';
+
+const showSocials = footer.showSocials !== false;
+const socials = header.socials ?? [];
+
+const bottomCreditLabel = footer.bottomCreditLabel?.trim() ?? '';
+const bottomCreditURL = footer.bottomCreditURL?.trim() ?? '';
 ---
 
 <footer class="border-t border-line bg-ink-2">
@@ -29,33 +34,68 @@ const columns = [
       <div>
         <Logo />
         <p class="mt-3 max-w-xs text-sm leading-relaxed text-fg-3">
-          The API platform for teams that ship. Build, deploy, and observe — without the
-          infrastructure tax.
+          {description}
         </p>
       </div>
       {
-        columns.map(({ title, links }) => (
-          <nav aria-label={title}>
-            <p class="text-[13px] font-semibold tracking-wide text-fg">{title}</p>
-            <ul class="mt-4 space-y-2.5">
-              {links.map(({ label, href }) => (
-                <li>
-                  <a href={href} class="text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))
+        columns.map((col: any) => {
+          const title = col.columnTitle?.trim() ?? '';
+          const colLinks = Array.isArray(col.footerLinks) ? col.footerLinks : [];
+          if (!title && colLinks.length === 0) return null;
+
+          return (
+            <nav aria-label={title || 'Footer links'}>
+              {title && (
+                <p class="text-[13px] font-semibold tracking-wide text-fg">{title}</p>
+              )}
+              <ul class="mt-4 space-y-2.5">
+                {colLinks.map((link: any) => {
+                  const label = link.footerMenuLabel?.trim() ?? '';
+                  const href = link.footerMenuHREF?.trim() ?? '';
+                  if (!label || !href) return null;
+
+                  return (
+                    <li>
+                      <a
+                        href={href}
+                        class="text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      >
+                        {label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          );
+        })
       }
     </div>
 
     <div class="mt-12 flex flex-col items-start justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
-      <p class="text-[13px] text-fg-3">© {new Date().getFullYear()} Vega Labs, Inc. All rights reserved.</p>
       <p class="text-[13px] text-fg-3">
-        Built with Pulsar Lite — <a href="https://buy.cometthemes.com" class="text-fg-2 underline decoration-line-2 underline-offset-[3px] transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">upgrade to Pulsar</a>
+        © {new Date().getFullYear()} {copyrightText}
       </p>
+       <div class="flex flex-wrap items-center gap-4">
+        {showSocials && <SocialIcons socials={socials} />}
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        
+        {bottomCreditLabel && (
+          bottomCreditURL ? (
+            <a
+              href={bottomCreditURL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[13px] text-fg-2 underline decoration-line-2 underline-offset-[3px] transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {bottomCreditLabel}
+            </a>
+          ) : (
+            <p class="text-[13px] text-fg-3">{bottomCreditLabel}</p>
+          )
+        )}
+        </div>
     </div>
   </Container>
 </footer>

@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # Claude Code workspace
 .claude/
+
+# other files
+00_notes.txt
