@@ -73,3 +73,4 @@ export const collections = {
   blog,
   ...strapiCollections,
 };
+ 
