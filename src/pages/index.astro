@@ -13,10 +13,7 @@ const homepageEntries = await getCollection('homepage');
 const home = homepageEntries[0]?.data ?? {};
 ---
 
-<BaseLayout
-  title="Evil Mad Coder : Information Architecture : Application Development"
-  pageMetaData={home.homePageMeta}
->
+<BaseLayout pageMetaData={home.homePageMeta}>
   <Hero />
   <LogoCloud />
   <Features />
