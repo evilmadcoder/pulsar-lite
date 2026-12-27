@@ -22,9 +22,10 @@
     "tailwindcss": "^4.3.0"
   },
   "devDependencies": {
-    "@shikijs/themes": "^4.2.0"
+    "@shikijs/themes": "^4.2.0",
+    "wrangler": "^4.177.0"
   },
-    "overrides": {
+  "overrides": {
     "vite": "^7"
   }
 }

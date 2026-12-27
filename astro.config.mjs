@@ -21,16 +21,19 @@ export default defineConfig({
         pathname: '/uploads/**',
       },
       // Uncomment and update when building against your public Strapi Cloudflare Tunnel:
-      // {
-      //   protocol: 'https',
-      //   hostname: 'https://evilmadcoder.com',
-      //   pathname: '/uploads/**',
-      // },
+      {
+         protocol: 'https',
+         hostname: 'https://strapi-pulsar.evilmadcoder.com',
+         pathname: '/uploads/**',
+       },
     ],
   },
 
   vite: {
     plugins: [tailwindcss()],
+    server: {
+      allowedHosts: ['pulsar.evilmadcoder.com','strapi-pulsar.evilmadcoder.com'],
+    },
   },
 
   markdown: {
