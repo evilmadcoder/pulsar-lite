@@ -9,11 +9,18 @@ import LogoCloud from '../components/home/LogoCloud.astro';
 import Observability from '../components/home/Observability.astro';
 import Testimonials from '../components/home/Testimonials.astro';
 
+interface HomepageData {
+  homePageMeta?: {
+    pageMetaTitle?: string | null;
+    pageMetaDescription?: string | null;
+  } | null;
+}
+
 const homepageEntries = await getCollection('homepage');
-const home = homepageEntries[0]?.data ?? {};
+const home = homepageEntries[0]?.data as HomepageData | undefined;
 ---
 
-<BaseLayout pageMetaData={home.homePageMeta}>
+<BaseLayout pageMetaData={home?.homePageMeta}>
   <Hero />
   <LogoCloud />
   <Features />
