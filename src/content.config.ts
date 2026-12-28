@@ -32,6 +32,25 @@ const strapiCollections = await generateCollections(
       name: 'categories',
     },
     {
+      name: 'pages',
+      idGenerator: (row) => String(row.pageSlug),
+      query: {
+        filters: {
+          isActive: {
+            $ne: false,
+          },
+        },
+        populate: {
+          pageMetaData: {
+            populate: '*',
+          },
+          blocks: {
+            populate: '*',
+          },
+        },
+      },
+    },
+    {
       name: 'homepage',
       query: {
         populate: {
@@ -41,6 +60,11 @@ const strapiCollections = await generateCollections(
           section: {
             on: {
               'code.code-showcase': {
+                filters: {
+                  isActive: {
+                    $eq: true,
+                  },
+                },
                 populate: '*',
               },
             },

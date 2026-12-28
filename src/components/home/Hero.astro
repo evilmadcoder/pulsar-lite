@@ -80,67 +80,66 @@ const terminalLines: string[] = (showcase?.checkListItems ?? 'terminal lines mis
       </p>
     </div>
 
-       <!-- Code panel -->
-    <div class="relative mx-auto mt-16 max-w-4xl">
-      <div class="glass relative grid overflow-hidden rounded-xl shadow-2xl shadow-black/50 md:grid-cols-[1.5fr_1fr]">
-        <!-- Editor pane -->
-        <div class="min-w-0 border-b border-line md:border-b-0 md:border-r">
-          <div class="flex items-center gap-2 border-b border-line px-4 py-3">
-            <WindowDots />
-            <span class="ml-3 font-mono text-xs text-fg-3">{heroCodeTitle}</span>
+    <!-- Code panel -->
+    {showcase?.isActive === true && (
+      <div class="relative mx-auto mt-16 max-w-4xl">
+        <div class="glass relative grid overflow-hidden rounded-xl shadow-2xl shadow-black/50 md:grid-cols-[1.5fr_1fr]">
+          <!-- Editor pane -->
+          <div class="min-w-0 border-b border-line md:border-b-0 md:border-r">
+            <div class="flex items-center gap-2 border-b border-line px-4 py-3">
+              <WindowDots />
+              <span class="ml-3 font-mono text-xs text-fg-3">{heroCodeTitle}</span>
+            </div>
+            <div class="overflow-x-auto p-4 text-left">
+              <Code code={heroCode} lang="ts" theme={codeTheme} />
+            </div>
           </div>
-          <div class="overflow-x-auto p-4 text-left">
-            <Code code={heroCode} lang="ts" theme={codeTheme} />
-          </div>
-        </div>
 
-        <!-- Terminal pane -->
-        <div class="min-w-0 bg-ink-2/60">
-          <div class="flex items-center border-b border-line px-4 py-3">
-            <span class="font-mono text-xs text-fg-3">{terminalTitle}</span>
-          </div>
-          <div class="space-y-2 p-4 text-left font-mono text-[13px] leading-relaxed">
-            {terminalLines.map((line) => {
-              if (line.startsWith('$')) {
-                return (
-                  <p class="text-fg-2">
-                    <span class="select-none text-fg-3">$</span> {line.slice(1).trim()}
-                  </p>
-                );
-              }
-              if (line.startsWith('✓')) {
-                return (
-                  <p>
-                    <span class="text-accent">✓</span>{' '}
-                    <span class="text-fg-2">{line.slice(1).trim()}</span>
-                  </p>
-                );
-              }
-              if (line.startsWith('→')) {
-                return (
-                  <p class="pt-1 text-fg-2">
-                    <span class="text-brand-bright">→</span> {line.slice(1).trim()}
-                  </p>
-                );
-              }
+          <!-- Terminal pane -->
+          <div class="min-w-0 bg-ink-2/60">
+            <div class="flex items-center border-b border-line px-4 py-3">
+              <span class="font-mono text-xs text-fg-3">{terminalTitle}</span>
+            </div>
+            <div class="space-y-2 p-4 text-left font-mono text-[13px] leading-relaxed">
+              {terminalLines.map((line) => {
+                if (line.startsWith('$')) {
+                  return (
+                    <p class="text-fg-2">
+                      <span class="select-none text-fg-3">$</span> {line.slice(1).trim()}
+                    </p>
+                  );
+                }
+                if (line.startsWith('✓')) {
+                  return (
+                    <p>
+                      <span class="text-accent">✓</span>{' '}
+                      <span class="text-fg-2">{line.slice(1).trim()}</span>
+                    </p>
+                  );
+                }
+                if (line.startsWith('→')) {
+                  return (
+                    <p class="pt-1 text-fg-2">
+                      <span class="text-brand-bright">→</span> {line.slice(1).trim()}
+                    </p>
+                  );
+                }
 
-              if (line.startsWith('*')) {
-                return (
-                  <p>
-                    <span class="text-accent inline-block h-1.5 w-1.5 animate-pulse motion-reduce:animate-none">*</span>{' '}
-                    <span class="text-fg-2">{line.slice(1).trim()}</span>
-                  </p>
-                );
-              }
+                if (line.startsWith('*')) {
+                  return (
+                    <p>
+                      <span class="text-accent inline-block h-1.5 w-1.5 animate-pulse motion-reduce:animate-none">*</span>{' '}
+                      <span class="text-fg-2">{line.slice(1).trim()}</span>
+                    </p>
+                  );
+                }
 
-              return <p class="text-fg-3">{line}</p>;
-            }
-          )
-          }
-            
+                return <p class="text-fg-3">{line}</p>;
+              })}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    )}
   </Container>
 </section>

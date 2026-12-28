@@ -1,0 +1,186 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/Container.astro';
+import Glow from '../components/Glow.astro';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+
+  return pages
+    .map((entry) => {
+      const data = entry.data as any;
+      const slug = data.pageSlug?.trim();
+      if (!slug) return null;
+
+      return {
+        params: { pageSlug: slug },
+        props: { page: data },
+      };
+    })
+    .filter(Boolean);
+}
+
+const { page } = Astro.props;
+const blocks = Array.isArray(page.blocks) ? page.blocks : [];
+const activeBlocks = blocks.filter((block: any) => block.isActive !== false);
+const bodyBlock = activeBlocks.find(
+  (block: any) => block.__component === 'shared.rich-text' && block.pageBody
+);
+const imageBlock = activeBlocks.find(
+  (block: any) => block.__component === 'shared.media' && block.file?.url
+);
+const additionalBlocks = activeBlocks.filter(
+  (block: any) => block !== bodyBlock && block !== imageBlock
+);
+const strapiUrl = import.meta.env.STRAPI_URL ?? 'http://localhost:1338';
+
+function resolveMediaUrl(url?: string) {
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${strapiUrl}${url}`;
+}
+
+const imageFile = imageBlock?.file;
+const imageSrc = resolveMediaUrl(imageFile?.url);
+---
+
+<BaseLayout title={page.pageTitle} pageMetaData={page.pageMetaData}>
+  <section class="relative overflow-hidden">
+    <Glow class="left-1/2 top-[-220px] h-[440px] w-[780px] -translate-x-1/2" />
+
+    <Container class="relative pb-20 pt-16 sm:pb-28 sm:pt-24">
+      <header class="max-w-2xl">
+        <h1 class="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+          {page.pageTitle}
+        </h1>
+      </header>
+
+      <section class="page-content-layout">
+        <div class="prose prose-invert max-w-3xl text-fg-2">
+          {bodyBlock?.pageBody && <div set:html={bodyBlock.pageBody} />}
+        </div>
+
+        {imageSrc && imageFile && (
+          <figure class="page-content-image">
+            <img
+              src={imageSrc}
+              alt={imageFile.alternativeText || page.pageTitle}
+              width={340}
+              height={512}
+              class="rounded-xl border border-line"
+              loading="lazy"
+            />
+            {imageFile.caption && (
+              <figcaption class="mt-2 text-sm text-fg-3">{imageFile.caption}</figcaption>
+            )}
+          </figure>
+        )}
+      </section>
+
+      <div class="mt-10 space-y-10">
+        {additionalBlocks.map((block: any) => {
+          switch (block.__component) {
+            case 'shared.rich-text':
+              return block.pageBody && (
+                <div class="prose prose-invert max-w-3xl text-fg-2" set:html={block.pageBody} />
+              );
+
+            case 'shared.media': {
+              const file = block.file;
+              const src = resolveMediaUrl(file?.url);
+              if (!src) return null;
+
+              return (
+                <figure class="max-w-3xl">
+                  <img
+                    src={src}
+                    alt={file?.alternativeText || page.pageTitle}
+                    width={file?.width}
+                    height={file?.height}
+                    class="rounded-xl border border-line"
+                    loading="lazy"
+                  />
+                  {file?.caption && (
+                    <figcaption class="mt-2 text-sm text-fg-3">{file.caption}</figcaption>
+                  )}
+                </figure>
+              );
+            }
+
+            case 'shared.quote':
+              return (
+                <blockquote class="max-w-3xl border-l-2 border-brand pl-5 italic text-fg-2">
+                  <p>"{block.body}"</p>
+                  {block.title && (
+                    <footer class="mt-2 text-sm not-italic text-fg-3">— {block.title}</footer>
+                  )}
+                </blockquote>
+              );
+
+            case 'shared.slider': {
+              const files = Array.isArray(block.files) ? block.files : [];
+              if (files.length === 0) return null;
+
+              return (
+                <div class="grid max-w-4xl gap-4 sm:grid-cols-2">
+                  {files.map((item: any) => {
+                    const src = resolveMediaUrl(item?.url);
+                    if (!src) return null;
+
+                    return (
+                      <img
+                        src={src}
+                        alt={item?.alternativeText || page.pageTitle}
+                        width={item?.width}
+                        height={item?.height}
+                        class="rounded-xl border border-line object-cover"
+                        loading="lazy"
+                      />
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            default:
+              return null;
+          }
+        })}
+      </div>
+    </Container>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 2.5rem;
+    margin-top: 2.5rem;
+  }
+
+  .page-content-image {
+    width: 340px;
+    max-width: 100%;
+    justify-self: end;
+  }
+
+  .page-content-image img {
+    display: block;
+    width: 340px;
+    height: 512px;
+    max-width: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 639px) {
+    .page-content-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-content-image {
+      justify-self: start;
+    }
+  }
+</style>
