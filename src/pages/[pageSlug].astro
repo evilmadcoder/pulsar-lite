@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/Container.astro';
 import Glow from '../components/Glow.astro';
+import ObfuscatedEmail from '../components/ObfuscatedEmail.astro';
 
 export async function getStaticPaths() {
   const pages = await getCollection('pages');
@@ -27,11 +28,17 @@ const activeBlocks = blocks.filter((block: any) => block.isActive !== false);
 const bodyBlock = activeBlocks.find(
   (block: any) => block.__component === 'shared.rich-text' && block.pageBody
 );
+const rawHtmlBlocks = activeBlocks.filter(
+  (block: any) => block.__component === 'shared.raw-html' && block.htmlContent
+);
 const imageBlock = activeBlocks.find(
   (block: any) => block.__component === 'shared.media' && block.file?.url
 );
 const additionalBlocks = activeBlocks.filter(
-  (block: any) => block !== bodyBlock && block !== imageBlock
+  (block: any) =>
+    block !== bodyBlock &&
+    block !== imageBlock &&
+    block.__component !== 'shared.raw-html'
 );
 const strapiUrl = import.meta.env.STRAPI_URL ?? 'http://localhost:1338';
 
@@ -62,6 +69,9 @@ const titlePrefix = titleWords.join(' ');
       <section class="page-content-layout">
         <div class="prose prose-invert max-w-3xl text-fg-2">
           {bodyBlock?.pageBody && <div set:html={bodyBlock.pageBody} />}
+          {rawHtmlBlocks.map((block: any) => (
+            <div class="mt-6" set:html={block.htmlContent} />
+          ))}
         </div>
 
         {imageSrc && imageFile && (
@@ -84,6 +94,19 @@ const titlePrefix = titleWords.join(' ');
       <div class="mt-10 space-y-10">
         {additionalBlocks.map((block: any) => {
           switch (block.__component) {
+            case 'shared.email-link': {
+            if (!block.emailAddress) return null;
+
+            return (
+              <div class="max-w-3xl">
+                <ObfuscatedEmail
+                  email={block.emailAddress}
+                  label={block.linkLabel}
+                  subject={block.subjectLine}
+                />
+              </div>
+            );
+          }
             case 'shared.rich-text':
               return block.pageBody && (
                 <div class="prose prose-invert max-w-3xl text-fg-2" set:html={block.pageBody} />

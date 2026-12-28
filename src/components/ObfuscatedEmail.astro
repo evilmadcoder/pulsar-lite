@@ -1,0 +1,44 @@
+---
+interface Props {
+  email: string;
+  label?: string | null;
+  subject?: string | null;
+  class?: string;
+}
+
+const {
+  email,
+  label,
+  subject,
+  class: className = 'inline-flex items-center gap-2 text-brand underline underline-offset-4 transition-colors hover:text-brand-bright',
+} = Astro.props;
+
+const encodedEmail = Buffer.from(email.trim()).toString('base64');
+const encodedLabel = label?.trim() ? Buffer.from(label.trim()).toString('base64') : '';
+const encodedSubject = subject?.trim()
+  ? Buffer.from(encodeURIComponent(subject.trim())).toString('base64')
+  : '';
+---
+
+<a
+  href="#contact-email"
+  data-email={encodedEmail}
+  data-label={encodedLabel}
+  data-subject={encodedSubject}
+  class={`obfuscated-email ${className}`}
+>
+  Enable JavaScript to view email
+</a>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a.obfuscated-email').forEach((link) => {
+    const email = link.dataset.email ? atob(link.dataset.email) : '';
+    if (!email) return;
+
+    const label = link.dataset.label ? atob(link.dataset.label) : email;
+    const subject = link.dataset.subject ? atob(link.dataset.subject) : '';
+
+    link.href = subject ? `mailto:${email}?subject=${subject}` : `mailto:${email}`;
+    link.textContent = label;
+  });
+</script>
