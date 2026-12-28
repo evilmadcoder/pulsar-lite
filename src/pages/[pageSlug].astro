@@ -42,6 +42,9 @@ function resolveMediaUrl(url?: string) {
 
 const imageFile = imageBlock?.file;
 const imageSrc = resolveMediaUrl(imageFile?.url);
+const titleWords = String(page.pageTitle ?? '').trim().split(/\s+/).filter(Boolean);
+const titleLastWord = titleWords.pop() ?? '';
+const titlePrefix = titleWords.join(' ');
 ---
 
 <BaseLayout title={page.pageTitle} pageMetaData={page.pageMetaData}>
@@ -51,7 +54,8 @@ const imageSrc = resolveMediaUrl(imageFile?.url);
     <Container class="relative pb-20 pt-16 sm:pb-28 sm:pt-24">
       <header class="max-w-2xl">
         <h1 class="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-          {page.pageTitle}
+          {titlePrefix && `${titlePrefix} `}
+          <span class="text-gradient">{titleLastWord}</span>
         </h1>
       </header>
 
