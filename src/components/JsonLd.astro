@@ -1,0 +1,261 @@
+---
+import { getCollection } from 'astro:content';
+
+interface PageMetaData {
+  pageMetaTitle?: string | null;
+  pageMetaDescription?: string | null;
+  pageMetaCustomJsonLd?: Record<string, any> | string | null;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalURL: string;
+  pageMetaData?: PageMetaData | PageMetaData[] | null;
+  article?: {
+    publishedTime?: string;
+    modifiedTime?: string;
+    authorName?: string;
+    image?: string;
+  };
+}
+
+const { title, description, canonicalURL, pageMetaData, article } = Astro.props;
+
+const seo = Array.isArray(pageMetaData) ? pageMetaData[0] : pageMetaData;
+const siteUrl = (Astro.site?.toString() ?? '').replace(/\/$/, '');
+const strapiUrl = (import.meta.env.STRAPI_URL ?? '').replace(/\/$/, '');
+
+const globalEntries = await getCollection('global');
+const globalData = (globalEntries[0]?.data as any) ?? {};
+const header = globalData.header ?? {};
+const rawFooter = globalData.footer;
+const footer = Array.isArray(rawFooter) ? (rawFooter[0] ?? {}) : (rawFooter ?? {});
+const biz = globalData.businessInfo ?? {};
+
+function resolveMediaUrl(url?: string) {
+  if (!url) return undefined;
+  return url.startsWith('http') ? url : `${strapiUrl}${url}`;
+}
+
+function parseListField(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item).trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed.map((item) => String(item).trim()).filter(Boolean);
+        }
+      } catch {
+        // Fall through to line/comma splitting
+      }
+    }
+    const separator = trimmed.includes('\n') ? /\r?\n/ : ',';
+    return trimmed
+      .split(separator)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+async function resolveGeoCoordinates(business: Record<string, any>) {
+  // 1. Use manual override coordinates if entered in Strapi
+  const manualLat = parseFloat(String(business.businessLatitude ?? ''));
+  const manualLng = parseFloat(String(business.businessLongitude ?? ''));
+  if (!Number.isNaN(manualLat) && !Number.isNaN(manualLng)) {
+    return {
+      '@type': 'GeoCoordinates',
+      latitude: manualLat,
+      longitude: manualLng,
+    };
+  }
+
+  // 2. Otherwise auto-geocode from the street address at build time
+  const queryParts = [
+    business.businessStreetAddress,
+    business.businessAddressLocality,
+    business.businessAddressRegion,
+    business.businessAddressPostalCode,
+    business.businessAddressCountry,
+  ]
+    .map((part) => (typeof part === 'string' ? part.trim() : ''))
+    .filter(Boolean);
+
+  if (queryParts.length < 2) return undefined;
+
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/search');
+    url.searchParams.set('q', queryParts.join(', '));
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('limit', '1');
+
+    const res = await fetch(url.toString(), {
+      headers: {
+        'User-Agent': `${biz.businessName?.trim() || 'AstroSite'}-Build/1.0 (${siteUrl})`,
+      },
+    });
+
+    if (!res.ok) {
+      console.warn(`[JsonLd] Nominatim lookup failed with HTTP ${res.status}.`);
+      return undefined;
+    }
+    const data = await res.json();
+    const hit = Array.isArray(data) ? data[0] : null;
+
+    if (hit?.lat && hit?.lon) {
+      return {
+        '@type': 'GeoCoordinates',
+        latitude: Number(parseFloat(hit.lat).toFixed(6)),
+        longitude: Number(parseFloat(hit.lon).toFixed(6)),
+      };
+    }
+  } catch (error) {
+    console.warn('[JsonLd] Nominatim lookup failed.', error);
+  }
+
+  return undefined;
+}
+
+const logoUrl = resolveMediaUrl(header.emc_logo?.url);
+const imageUrl = resolveMediaUrl(biz.businessImage?.url) || logoUrl;
+
+const sameAs = Array.isArray(header.socials)
+  ? header.socials
+      .map((s: any) => s?.socialURL?.trim())
+      .filter((u: string) => Boolean(u))
+  : [];
+
+const knowsAbout = parseListField(biz.businessKnowsAbout);
+const rawAreas = parseListField(biz.businessAreaServed);
+const areaServed = rawAreas.map((area) => ({
+  '@type': 'AdministrativeArea',
+  name: area,
+}));
+
+const geo = await resolveGeoCoordinates(biz);
+
+const hasAddress = Boolean(
+  biz.businessStreetAddress?.trim() ||
+    biz.businessAddressLocality?.trim() ||
+    biz.businessAddressRegion?.trim()
+);
+
+const orgId = `${siteUrl}/#/schema/Organization/base`;
+const websiteId = `${siteUrl}/#/schema/WebSite/base`;
+
+const organizationEntity: Record<string, any> = {
+  '@type': hasAddress ? ['Organization', 'LocalBusiness'] : 'Organization',
+  '@id': orgId,
+  ...(biz.businessName?.trim() ? { name: biz.businessName.trim() } : {}),
+  ...(biz.businessLegalName?.trim() ? { legalName: biz.businessLegalName.trim() } : {}),
+  url: `${siteUrl}/`,
+  ...(logoUrl ? { logo: logoUrl } : {}),
+  ...(imageUrl ? { image: imageUrl } : {}),
+  ...(footer.footerDescription?.trim()
+    ? { description: footer.footerDescription.trim() }
+    : {}),
+  ...(biz.businessPhone?.trim() ? { telephone: biz.businessPhone.trim() } : {}),
+  ...(biz.businessEmail?.trim() ? { email: biz.businessEmail.trim() } : {}),
+  ...(biz.businessPriceRange?.trim()
+    ? { priceRange: biz.businessPriceRange.trim() }
+    : {}),
+  ...(biz.businessHoursOpend?.trim()
+    ? { openingHours: biz.businessHoursOpend.trim() }
+    : {}),
+  ...(hasAddress
+    ? {
+        address: {
+          '@type': 'PostalAddress',
+          ...(biz.businessStreetAddress?.trim()
+            ? { streetAddress: biz.businessStreetAddress.trim() }
+            : {}),
+          ...(biz.businessAddressLocality?.trim()
+            ? { addressLocality: biz.businessAddressLocality.trim() }
+            : {}),
+          ...(biz.businessAddressRegion?.trim()
+            ? { addressRegion: biz.businessAddressRegion.trim() }
+            : {}),
+          ...(biz.businessAddressPostalCode?.trim()
+            ? { postalCode: biz.businessAddressPostalCode.trim() }
+            : {}),
+          ...(biz.businessAddressCountry?.trim()
+            ? { addressCountry: biz.businessAddressCountry.trim() }
+            : {}),
+        },
+      }
+    : {}),
+  ...(geo ? { geo } : {}),
+  ...(areaServed.length > 0 ? { areaServed } : {}),
+  ...(knowsAbout.length > 0 ? { knowsAbout } : {}),
+  ...(sameAs.length > 0 ? { sameAs } : {}),
+};
+
+function inferPageType(url: string, isArticle: boolean): string {
+  if (isArticle) return 'BlogPosting';
+  const path = new URL(url).pathname.toLowerCase();
+  if (path.includes('contact')) return 'ContactPage';
+  if (path.includes('about')) return 'AboutPage';
+  if (path === '/blog' || path === '/blog/' || path.includes('services') || path.includes('projects')) {
+    return 'CollectionPage';
+  }
+  return 'WebPage';
+}
+
+const pageEntity: Record<string, any> = {
+  '@type': inferPageType(canonicalURL, Boolean(article)),
+  '@id': `${canonicalURL}#/schema/WebPage`,
+  url: canonicalURL,
+  name: title,
+  description,
+  isPartOf: { '@id': websiteId },
+  about: { '@id': orgId },
+};
+
+if (article) {
+  pageEntity.headline = title;
+  if (article.publishedTime) pageEntity.datePublished = article.publishedTime;
+  if (article.modifiedTime) pageEntity.dateModified = article.modifiedTime;
+  if (article.image) pageEntity.image = article.image;
+}
+
+const graph: Record<string, any>[] = [
+  organizationEntity,
+  {
+    '@type': 'WebSite',
+    '@id': websiteId,
+    url: `${siteUrl}/`,
+    ...(biz.businessName?.trim() ? { name: biz.businessName.trim() } : {}),
+    publisher: { '@id': orgId },
+  },
+  pageEntity,
+];
+
+// Merge any optional page-level JSON-LD pasted into Strapi's pageMetaCustomJsonLd field
+if (seo?.pageMetaCustomJsonLd) {
+  let customObj: any = seo.pageMetaCustomJsonLd;
+  if (typeof customObj === 'string') {
+    try {
+      customObj = JSON.parse(customObj);
+    } catch {
+      customObj = null;
+    }
+  }
+  if (customObj && typeof customObj === 'object') {
+    const { ['@context']: _ignored, ...cleanCustom } = customObj;
+    graph.push(cleanCustom);
+  }
+}
+
+const jsonLdPayload = {
+  '@context': 'https://schema.org',
+  '@graph': graph,
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(jsonLdPayload)} />

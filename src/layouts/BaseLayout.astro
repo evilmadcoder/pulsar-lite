@@ -4,6 +4,8 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Nav from '../components/Nav.astro';
+import JsonLd from '../components/JsonLd.astro';
+
 
 interface PageMetaData {
   pageMetaTitle?: string | null;
@@ -53,6 +55,12 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     {!is404 && <meta property="og:url" content={canonicalURL} />}
     <meta property="og:image" content={new URL('/og.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
+        <JsonLd
+      title={resolvedTitle}
+      description={resolvedDescription}
+      canonicalURL={canonicalURL.toString()}
+      pageMetaData={pageMetaData}
+    />
   </head>
   <body>
     <a

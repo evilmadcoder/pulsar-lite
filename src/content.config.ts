@@ -76,6 +76,9 @@ const strapiCollections = await generateCollections(
       name: 'global',
       query: {
         populate: {
+          businessInfo: {
+            populate: '*',
+          },
           header: {
             populate: {
               links: {
