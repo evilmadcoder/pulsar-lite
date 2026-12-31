@@ -4,6 +4,7 @@ import { getCollection } from 'astro:content';
 interface PageMetaData {
   pageMetaTitle?: string | null;
   pageMetaDescription?: string | null;
+  pageMetaKnowsAbout?: string | null;
   pageMetaCustomJsonLd?: Record<string, any> | string | null;
 }
 
@@ -19,6 +20,15 @@ interface Props {
     image?: string;
   };
 }
+
+type GeoCoordinates = {
+  '@type': 'GeoCoordinates';
+  latitude: number;
+  longitude: number;
+};
+
+// Caches ONLY the Nominatim lat/lng lookup for the street address (never page content)
+const geoCache = new Map<string, GeoCoordinates | null>();
 
 const { title, description, canonicalURL, pageMetaData, article } = Astro.props;
 
@@ -64,7 +74,7 @@ function parseListField(raw: unknown): string[] {
   return [];
 }
 
-async function resolveGeoCoordinates(business: Record<string, any>) {
+async function resolveGeoCoordinates(business: Record<string, any>): Promise<GeoCoordinates | undefined> {
   // 1. Use manual override coordinates if entered in Strapi
   const manualLat = parseFloat(String(business.businessLatitude ?? ''));
   const manualLng = parseFloat(String(business.businessLongitude ?? ''));
@@ -76,7 +86,7 @@ async function resolveGeoCoordinates(business: Record<string, any>) {
     };
   }
 
-  // 2. Otherwise auto-geocode from the street address at build time
+  // 2. Otherwise auto-geocode from the street address at build time (with in-memory cache)
   const queryParts = [
     business.businessStreetAddress,
     business.businessAddressLocality,
@@ -89,6 +99,11 @@ async function resolveGeoCoordinates(business: Record<string, any>) {
 
   if (queryParts.length < 2) return undefined;
 
+  const addressKey = queryParts.join(', ');
+  if (geoCache.has(addressKey)) {
+    return geoCache.get(addressKey) ?? undefined;
+  }
+
   try {
     const url = new URL('https://nominatim.openstreetmap.org/search');
     url.searchParams.set('q', queryParts.join(', '));
@@ -97,41 +112,51 @@ async function resolveGeoCoordinates(business: Record<string, any>) {
 
     const res = await fetch(url.toString(), {
       headers: {
-        'User-Agent': `${biz.businessName?.trim() || 'AstroSite'}-Build/1.0 (${siteUrl})`,
+        'User-Agent': `${business.businessName?.trim() || 'AstroSite'}-Build/1.0 (${siteUrl})`,
       },
     });
 
     if (!res.ok) {
       console.warn(`[JsonLd] Nominatim lookup failed with HTTP ${res.status}.`);
+      geoCache.set(addressKey, null);
       return undefined;
     }
+
     const data = await res.json();
     const hit = Array.isArray(data) ? data[0] : null;
 
     if (hit?.lat && hit?.lon) {
-      return {
+      const coords: GeoCoordinates = {
         '@type': 'GeoCoordinates',
         latitude: Number(parseFloat(hit.lat).toFixed(6)),
         longitude: Number(parseFloat(hit.lon).toFixed(6)),
       };
+      geoCache.set(addressKey, coords);
+      return coords;
     }
   } catch (error) {
     console.warn('[JsonLd] Nominatim lookup failed.', error);
   }
 
+  geoCache.set(addressKey, null);
   return undefined;
 }
 
 const logoUrl = resolveMediaUrl(header.emc_logo?.url);
 const imageUrl = resolveMediaUrl(biz.businessImage?.url) || logoUrl;
 
-const sameAs = Array.isArray(header.socials)
+// Global social links & global knowsAbout belong strictly on Organization
+const globalSameAs = Array.isArray(header.socials)
   ? header.socials
       .map((s: any) => s?.socialURL?.trim())
       .filter((u: string) => Boolean(u))
   : [];
 
-const knowsAbout = parseListField(biz.businessKnowsAbout);
+const globalKnowsAbout = parseListField(biz.businessKnowsAbout);
+
+// Page-specific topics (only included on WebPage as keywords when explicitly set on that page)
+const pageTopics = parseListField(seo?.pageMetaKnowsAbout);
+
 const rawAreas = parseListField(biz.businessAreaServed);
 const areaServed = rawAreas.map((area) => ({
   '@type': 'AdministrativeArea',
@@ -149,6 +174,7 @@ const hasAddress = Boolean(
 const orgId = `${siteUrl}/#/schema/Organization/base`;
 const websiteId = `${siteUrl}/#/schema/WebSite/base`;
 
+// 1. Site-wide Organization / LocalBusiness node
 const organizationEntity: Record<string, any> = {
   '@type': hasAddress ? ['Organization', 'LocalBusiness'] : 'Organization',
   '@id': orgId,
@@ -192,10 +218,11 @@ const organizationEntity: Record<string, any> = {
     : {}),
   ...(geo ? { geo } : {}),
   ...(areaServed.length > 0 ? { areaServed } : {}),
-  ...(knowsAbout.length > 0 ? { knowsAbout } : {}),
-  ...(sameAs.length > 0 ? { sameAs } : {}),
+  ...(globalKnowsAbout.length > 0 ? { knowsAbout: globalKnowsAbout } : {}),
+  ...(globalSameAs.length > 0 ? { sameAs: globalSameAs } : {}),
 };
 
+// 2. Dynamic per-page WebPage / BlogPosting node
 function inferPageType(url: string, isArticle: boolean): string {
   if (isArticle) return 'BlogPosting';
   const path = new URL(url).pathname.toLowerCase();
@@ -215,6 +242,7 @@ const pageEntity: Record<string, any> = {
   description,
   isPartOf: { '@id': websiteId },
   about: { '@id': orgId },
+  ...(pageTopics.length > 0 ? { keywords: pageTopics } : {}),
 };
 
 if (article) {
@@ -236,7 +264,7 @@ const graph: Record<string, any>[] = [
   pageEntity,
 ];
 
-// Merge any optional page-level JSON-LD pasted into Strapi's pageMetaCustomJsonLd field
+// 3. Optional per-page custom JSON-LD additions/overrides
 if (seo?.pageMetaCustomJsonLd) {
   let customObj: any = seo.pageMetaCustomJsonLd;
   if (typeof customObj === 'string') {
