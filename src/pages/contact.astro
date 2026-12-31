@@ -47,7 +47,8 @@ const businessDisplayName = biz.businessName?.trim() || 'No Business Name Entere
 
 ---
 
-<BaseLayout title={pageHeading} pageMetaData={page.pageMetaData}>
+<BaseLayout title={pageHeading} pageMetaData={page.pageMetaData} customJsonLd={page.customJsonLd}>
+
   <Container class="pt-16 pb-24 sm:pt-20 sm:pb-32">
     <header>
       <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-4xl">

@@ -55,7 +55,7 @@ const titleLastWord = titleWords.pop() ?? '';
 const titlePrefix = titleWords.join(' ');
 ---
 
-<BaseLayout title={page.pageTitle} pageMetaData={page.pageMetaData}>
+<BaseLayout title={page.pageTitle} pageMetaData={page.pageMetaData} customJsonLd={page.customJsonLd}>
   <section class="relative overflow-hidden">
     <Glow class="left-1/2 top-[-220px] h-[440px] w-[780px] -translate-x-1/2" />
 

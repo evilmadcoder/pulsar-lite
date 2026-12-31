@@ -20,7 +20,7 @@ const homepageEntries = await getCollection('homepage');
 const home = homepageEntries[0]?.data as HomepageData | undefined;
 ---
 
-<BaseLayout pageMetaData={home?.homePageMeta}>
+<BaseLayout pageMetaData={home?.homePageMeta} customJsonLd={home?.customJsonLd}>
   <Hero />
   <!-- 
   <LogoCloud /> 

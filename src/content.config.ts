@@ -44,6 +44,9 @@ const strapiCollections = await generateCollections(
           pageMetaData: {
             populate: '*',
           },
+          customJsonLd: {
+            populate: '*',
+          },
           blocks: {
             populate: '*',
           },
@@ -55,6 +58,9 @@ const strapiCollections = await generateCollections(
       query: {
         populate: {
           homePageMeta: {
+            populate: '*',
+          },
+          customJsonLd: {
             populate: '*',
           },
           section: {

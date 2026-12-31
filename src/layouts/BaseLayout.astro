@@ -10,18 +10,22 @@ import JsonLd from '../components/JsonLd.astro';
 interface PageMetaData {
   pageMetaTitle?: string | null;
   pageMetaDescription?: string | null;
+  pageMetaKnowsAbout?: string | null;
+  pageMetaCustomJsonLd?: Record<string, any> | string | null;
 }
 
 interface Props {
   title?: string;
   description?: string;
   pageMetaData?: PageMetaData | PageMetaData[] | null;
+  customJsonLd?: Record<string, any> | Record<string, any>[] | null;
 }
 
 const {
   title,
   description = 'Evil Mad Coder for design, build, deploy,observe then iterate.',
   pageMetaData,
+  customJsonLd,
 } = Astro.props;
 
 const seo = Array.isArray(pageMetaData) ? pageMetaData[0] : pageMetaData;
@@ -60,6 +64,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
       description={resolvedDescription}
       canonicalURL={canonicalURL.toString()}
       pageMetaData={pageMetaData}
+      customJsonLd={customJsonLd}
     />
   </head>
   <body>
