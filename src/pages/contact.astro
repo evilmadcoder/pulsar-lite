@@ -1,0 +1,142 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/Container.astro';
+import ObfuscatedEmail from '../components/ObfuscatedEmail.astro';
+
+const pages = await getCollection('pages');
+const contactEntry = pages.find((entry) => (entry.data as any).pageSlug?.trim() === 'contact');
+const page = (contactEntry?.data as any) ?? {};
+
+const globalEntries = await getCollection('global');
+const biz = (globalEntries[0]?.data as any)?.businessInfo ?? {};
+const strapiUrl = (import.meta.env.STRAPI_URL ?? '').replace(/\/$/, '');
+
+function resolveMediaUrl(url?: string) {
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${strapiUrl}${url}`;
+}
+
+function injectObfuscatedEmail(rawContent: unknown, block: any): string {
+  const content = String(rawContent ?? '');
+  if (!content.includes('[[email]]')) return content;
+
+  const targetEmail = block.emailAddress?.trim() || biz.businessEmail?.trim() || '';
+  if (!targetEmail) return content.replaceAll('[[email]]', '');
+
+  const encodedEmail = Buffer.from(targetEmail).toString('base64');
+  const encodedLabel = block.emailLabel?.trim()
+    ? Buffer.from(block.emailLabel.trim()).toString('base64')
+    : '';
+  const encodedSubject = block.emailSubject?.trim()
+    ? Buffer.from(encodeURIComponent(block.emailSubject.trim())).toString('base64')
+    : '';
+
+  const linkHtml = `<a href="#contact-email" data-email="${encodedEmail}" data-label="${encodedLabel}" data-subject="${encodedSubject}" class="obfuscated-email inline-flex items-center gap-2 text-brand underline underline-offset-4 transition-colors hover:text-brand-bright">Enable JavaScript to view email</a>`;
+
+  return content.replaceAll('[[email]]', linkHtml);
+}
+
+const bizImgSrc = resolveMediaUrl(biz.businessImage?.url);
+const blocks = Array.isArray(page.blocks) ? page.blocks : [];
+const pageHeading = page.pageTitle?.trim() || 'No Page Title Entered';
+const businessDisplayName = biz.businessName?.trim() || 'No Business Name Entered';
+
+//console.log('--- CONTACT BLOCKS DEBUG ---', JSON.stringify(blocks, null, 2));
+
+---
+
+<BaseLayout title={pageHeading} pageMetaData={page.pageMetaData}>
+  <Container class="pt-16 pb-24 sm:pt-20 sm:pb-32">
+    <header>
+      <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+        {pageHeading}
+      </h1>
+    </header>
+
+    <!-- 50% / 50% Split Grid -->
+    <div class="mt-12 grid grid-cols-1 items-start gap-12 sm:grid-cols-2">
+      <!-- Left 50%: Brick-and-Mortar Contact Info + Custom Strapi Blocks -->
+      <div class="min-w-0">
+        <address class="not-italic text-base leading-relaxed text-fg-2">
+          <p class="text-lg font-semibold text-fg">
+            {businessDisplayName}
+          </p>
+          {biz.businessStreetAddress && <p class="mt-2">{biz.businessStreetAddress}</p>}
+          {(biz.businessAddressLocality || biz.businessAddressRegion || biz.businessAddressPostalCode) && (
+            <p>
+              {biz.businessAddressLocality}, {biz.businessAddressRegion} {biz.businessAddressPostalCode}
+            </p>
+          )}
+          {biz.businessPhone && (
+            <p class="mt-3">
+              <a href={`tel:${biz.businessPhone}`} class="text-fg transition-colors hover:text-brand">
+                {biz.businessPhone}
+              </a>
+            </p>
+          )}
+          {biz.businessEmail && (
+            <p class="mt-2">
+              <ObfuscatedEmail email={biz.businessEmail} />
+            </p>
+          )}
+          {biz.businessInfoOptional && (
+            <p class="mt-3 text-sm text-fg-3">
+              {biz.businessInfoOptional}
+            </p>
+          )}
+        </address>
+
+        {blocks.length > 0 && (
+          <div class="mt-8 space-y-6 pt-8">
+            {blocks.map((block: any) => {
+              if (block.isActive === false) return null;
+
+              if (block.__component === 'shared.raw-html') {
+                return (
+                  <div
+                    class="py-2 leading-relaxed text-fg-2"
+                    set:html={injectObfuscatedEmail(block.htmlContent, block)}
+                  />
+                );
+              }
+
+              if (block.__component === 'shared.rich-text') {
+                return (
+                  <div
+                    class="prose prose-invert max-w-none py-2 leading-relaxed text-fg-2"
+                    set:html={injectObfuscatedEmail(block.pageBody, block)}
+                  />
+                );
+              }
+
+              return null;
+            })}
+          </div>
+        )}
+      </div>
+
+      <!-- Right 50%: Astro-Optimized Business / Shop Photo -->
+      <div class="min-w-0 pb-4">
+        {bizImgSrc && (
+          <figure>
+            <Image
+              src={bizImgSrc}
+              alt={biz.businessImage?.alternativeText || businessDisplayName}
+              inferSize
+              layout="constrained"
+              class="h-auto w-full rounded-xl border border-line object-cover"
+              loading="lazy"
+            />
+            {biz.businessImage?.caption && (
+              <figcaption class="mt-4 text-center text-sm text-fg-3">
+                {biz.businessImage.caption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+      </div>
+    </div>
+  </Container>
+</BaseLayout>
