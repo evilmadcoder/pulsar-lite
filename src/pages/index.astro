@@ -9,10 +9,15 @@ import LogoCloud from '../components/home/LogoCloud.astro';
 import Observability from '../components/home/Observability.astro';
 import Testimonials from '../components/home/Testimonials.astro';
 
+
 interface HomepageData {
   homePageMeta?: {
     pageMetaTitle?: string | null;
     pageMetaDescription?: string | null;
+    pageMetaKnowsAbout?: string | null;
+  } | null;
+  customJsonLd?: {
+    pageMetaCustomJsonLd?: Record<string, any> | string | null;
   } | null;
 }
 
@@ -29,5 +34,5 @@ const home = homepageEntries[0]?.data as HomepageData | undefined;
   <Observability />
   <Testimonials />
   <CTA /> 
-  ->
+  -->
 </BaseLayout>

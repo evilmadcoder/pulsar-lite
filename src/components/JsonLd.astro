@@ -143,25 +143,6 @@ async function resolveGeoCoordinates(business: Record<string, any>): Promise<Geo
   return undefined;
 }
 
-// 3. Optional per-page custom JSON-LD additions/overrides
-const unwrappedCustom = Array.isArray(customJsonLd) ? customJsonLd[0] : customJsonLd;
-const rawCustomJsonLd = unwrappedCustom?.pageMetaCustomJsonLd ?? seo?.pageMetaCustomJsonLd;
-
-if (rawCustomJsonLd) {
-  let customObj: any = rawCustomJsonLd;
-  if (typeof customObj === 'string') {
-    try {
-      customObj = JSON.parse(customObj);
-    } catch {
-      customObj = null;
-    }
-  }
-  if (customObj && typeof customObj === 'object') {
-    const { ['@context']: _ignored, ...cleanCustom } = customObj;
-    graph.push(cleanCustom);
-  }
-}
-
 const logoUrl = resolveMediaUrl(header.emc_logo?.url);
 const imageUrl = resolveMediaUrl(biz.businessImage?.url) || logoUrl;
 
@@ -285,8 +266,11 @@ const graph: Record<string, any>[] = [
 ];
 
 // 3. Optional per-page custom JSON-LD additions/overrides
-if (seo?.pageMetaCustomJsonLd) {
-  let customObj: any = seo.pageMetaCustomJsonLd;
+const unwrappedCustom = Array.isArray(customJsonLd) ? customJsonLd[0] : customJsonLd;
+const rawCustomJsonLd = unwrappedCustom?.pageMetaCustomJsonLd ?? seo?.pageMetaCustomJsonLd;
+
+if (rawCustomJsonLd) {
+  let customObj: any = rawCustomJsonLd;
   if (typeof customObj === 'string') {
     try {
       customObj = JSON.parse(customObj);
