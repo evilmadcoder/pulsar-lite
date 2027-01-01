@@ -12,7 +12,7 @@ export async function getStaticPaths() {
     .map((entry) => {
       const data = entry.data as any;
       const slug = data.pageSlug?.trim();
-      if (!slug || slug === 'contact') return null;
+      if (!slug || slug === 'contact' || slug === 'services') return null;
 
       return {
         params: { pageSlug: slug },
@@ -25,6 +25,9 @@ export async function getStaticPaths() {
 
 const { page } = Astro.props;
 const blocks = Array.isArray(page.blocks) ? page.blocks : [];
+const pageLinkColumns = Array.isArray(page.pageLinksColumn)
+  ? page.pageLinksColumn.filter((column: any) => column.isActive !== false)
+  : [];
 const activeBlocks = blocks.filter((block: any) => block.isActive !== false);
 const bodyBlock = activeBlocks.find(
   (block: any) => block.__component === 'shared.rich-text' && block.pageBody
@@ -91,6 +94,39 @@ const titlePrefix = titleWords.join(' ');
           </figure>
         )}
       </section>
+
+      {pageLinkColumns.length > 0 && (
+        <section
+          class="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2"
+          aria-label="Related links"
+        >
+          {pageLinkColumns.map((column: any) => {
+            const columnTitle = column.columnTitle?.trim() || 'Related links';
+            const links = Array.isArray(column.footerLinks)
+              ? column.footerLinks.filter((link: any) => link.isActive !== false)
+              : [];
+
+            return (
+              <div>
+                <h2 class="text-base font-semibold text-fg">{columnTitle}</h2>
+                <ul class="mt-4 space-y-2.5">
+                  {links.map((link: any) => (
+                    <li class="flex items-start gap-2 text-sm">
+                      <span class="text-fg-3" aria-hidden="true">•</span>
+                      <a
+                        href={link.footerMenuHREF?.trim() || '#'}
+                        class="text-brand transition-colors hover:text-brand-bright hover:underline"
+                      >
+                        {link.footerMenuLabel?.trim() || 'Untitled link'}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       <div class="mt-10 space-y-10">
         {additionalBlocks.map((block: any) => {

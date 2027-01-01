@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/Container.astro';
+import ServicesTemplate from '../components/services.astro';
+
+const pages = await getCollection('pages');
+const servicesEntry = pages.find((entry) => (entry.data as any).pageSlug?.trim() === 'services');
+const page = (servicesEntry?.data as any) ?? {};
+const pageHeading = page.pageTitle?.trim() || 'No Page Title Entered';
+---
+
+<BaseLayout
+  title={pageHeading}
+  pageMetaData={page.pageMetaData}
+  customJsonLd={page.customJsonLd}
+>
+  <Container class="pt-16 pb-24 sm:pt-20 sm:pb-32">
+    <header>
+      <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+        {pageHeading}
+      </h1>
+    </header>
+    <ServicesTemplate page={page} />
+  </Container>
+</BaseLayout>

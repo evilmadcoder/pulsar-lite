@@ -1,0 +1,135 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+interface Props {
+  page: Record<string, any>;
+}
+
+const { page } = Astro.props;
+const globalEntries = await getCollection('global');
+const biz = (globalEntries[0]?.data as any)?.businessInfo ?? {};
+const strapiUrl = (import.meta.env.STRAPI_URL ?? '').replace(/\/$/, '');
+const blocks = Array.isArray(page.blocks) ? page.blocks : [];
+const linkColumns = Array.isArray(page.pageLinksColumn)
+  ? page.pageLinksColumn.filter((column: any) => column.isActive !== false)
+  : [];
+
+function resolveMediaUrl(url?: string) {
+  if (!url) return '';
+  return url.startsWith('http') ? url : `${strapiUrl}${url}`;
+}
+
+function injectObfuscatedEmail(rawContent: unknown, block: any): string {
+  const content = String(rawContent ?? '');
+  if (!content.includes('[[email]]')) return content;
+
+  const targetEmail = block.emailAddress?.trim() || biz.businessEmail?.trim() || '';
+  if (!targetEmail) return content.replaceAll('[[email]]', '');
+
+  const encodedEmail = Buffer.from(targetEmail).toString('base64');
+  const encodedLabel = block.emailLabel?.trim()
+    ? Buffer.from(block.emailLabel.trim()).toString('base64')
+    : '';
+  const encodedSubject = block.emailSubject?.trim()
+    ? Buffer.from(encodeURIComponent(block.emailSubject.trim())).toString('base64')
+    : '';
+
+  const linkHtml = `<a href="#contact-email" data-email="${encodedEmail}" data-label="${encodedLabel}" data-subject="${encodedSubject}" class="obfuscated-email inline-flex items-center gap-2 text-brand underline underline-offset-4 transition-colors hover:text-brand-bright">Enable JavaScript to view email</a>`;
+
+  return content.replaceAll('[[email]]', linkHtml);
+}
+
+const contentBlocks = blocks.filter(
+  (block: any) =>
+    block.isActive !== false &&
+    (block.__component === 'shared.rich-text' || block.__component === 'shared.raw-html')
+);
+const mediaBlock = blocks.find(
+  (block: any) => block.isActive !== false && block.__component === 'shared.media' && block.file?.url
+);
+const featureImgSrc = resolveMediaUrl(mediaBlock?.file?.url);
+---
+
+<div>
+  {contentBlocks.length > 0 && (
+    <div class="space-y-6 leading-relaxed text-fg-2">
+      {contentBlocks.map((block: any) => {
+        if (block.__component === 'shared.raw-html') {
+          return <div set:html={injectObfuscatedEmail(block.htmlContent, block)} />;
+        }
+        return (
+          <div
+            class="prose prose-invert max-w-none text-fg-2 whitespace-pre-line"
+            set:html={injectObfuscatedEmail(block.pageBody, block)}
+          />
+        );
+      })}
+    </div>
+  )}
+
+  {(linkColumns.length > 0 || featureImgSrc) && (
+    <div class="mt-12 grid grid-cols-1 items-start gap-12 sm:grid-cols-2">
+      <div class="min-w-0 grid grid-cols-1 gap-8 sm:grid-cols-2">
+        {linkColumns.map((column: any) => {
+          const columnTitle = column.columnTitle?.trim() || 'Related links';
+          const links = Array.isArray(column.footerLinks)
+            ? column.footerLinks.filter((link: any) => link.isActive !== false)
+            : [];
+
+          return (
+            <div>
+              <h2 class="text-base font-semibold text-fg">{columnTitle}</h2>
+              <ul class="mt-4 space-y-2.5">
+                {links.map((link: any) => (
+                  <li class="flex items-start gap-2 text-sm">
+                    <span class="text-fg-3" aria-hidden="true">•</span>
+                    <a
+                      href={link.footerMenuHREF?.trim() || '#'}
+                      class="text-brand transition-colors hover:text-brand-bright hover:underline"
+                    >
+                      {link.footerMenuLabel?.trim() || 'Untitled link'}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+
+      <div class="min-w-0">
+        {featureImgSrc && (
+          <figure>
+            <Image
+              src={featureImgSrc}
+              alt={mediaBlock?.file?.alternativeText || page.pageTitle}
+              inferSize
+              layout="constrained"
+              class="h-auto w-full rounded-xl object-cover"
+              loading="lazy"
+            />
+            {mediaBlock?.file?.caption && (
+              <figcaption class="mt-4 text-center text-sm text-fg-3">
+                {mediaBlock.file.caption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('a.obfuscated-email').forEach((link) => {
+    const email = link.dataset.email ? atob(link.dataset.email) : '';
+    if (!email) return;
+
+    const label = link.dataset.label ? atob(link.dataset.label) : email;
+    const subject = link.dataset.subject ? atob(link.dataset.subject) : '';
+
+    link.href = subject ? `mailto:${email}?subject=${subject}` : `mailto:${email}`;
+    link.textContent = label;
+  });
+</script>

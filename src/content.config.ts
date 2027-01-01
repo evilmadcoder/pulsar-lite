@@ -47,6 +47,23 @@ const strapiCollections = await generateCollections(
           customJsonLd: {
             populate: '*',
           },
+          pageLinksColumn: {
+            filters: {
+              isActive: {
+                $ne: false,
+              },
+            },
+            populate: {
+              footerLinks: {
+                filters: {
+                  isActive: {
+                    $ne: false,
+                  },
+                },
+                populate: '*',
+              },
+            },
+          },
           blocks: {
             populate: '*',
           },
